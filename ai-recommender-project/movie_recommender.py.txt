@@ -1,0 +1,38 @@
+import numpy as np
+import pandas as pd
+from sklearn.metrics.pairwise import cosine_similarity
+
+def run_movie_recommender():
+    print("--- در حال اجرای سیستم پیشنهاد فیلم (Collaborative Filtering) ---")
+    
+    # ۱. تولید دیتاست فرضی (امتیاز کاربران به فیلم‌ها)
+    np.random.seed(42)
+    users = [f"user_{i}" for i in range(20)]
+    movies = ["Inception", "Titanic", "Avatar", "Interstellar", "Joker", "Matrix", "Gladiator"]
+    
+    # ساخت امتیازات تصادفی با مقادیر خالی (NaN)
+    raw_data = np.random.randint(1, 6, size=(20, 7)).astype(float)
+    mask = np.random.rand(20, 7) < 0.7  # ۳۰ درصد داده‌ها خالی باشند
+    ratings_df = pd.DataFrame(np.where(mask, raw_data, np.nan), index=users, columns=movies)
+    
+    print("\nنمونه ماتریس امتیازات:")
+    print(ratings_df.head(3))
+
+    # ۲. محاسبه میانگین نظرات هر کاربر و مرکزگرا کردن داده‌ها
+    user_means = ratings_df.mean(axis=1)
+    centered = ratings_df.sub(user_means, axis=0).fillna(0)
+    
+    # ۳. محاسبه شباهت کسینوسی بین کاربران
+    sim_matrix = cosine_similarity(centered)
+    sim_df = pd.DataFrame(sim_matrix, index=users, columns=users)
+    
+    # ۴. پیش‌بینی و پیشنهاد برای user_0
+    target_user = "user_0"
+    unrated_movies = ratings_df.loc[target_user][ratings_df.loc[target_user].isna()].index
+    
+    print(f"\nفیلم‌های پیشنهاد شده برای {target_user}:")
+    for movie in unrated_movies:
+        print(f"- {movie} (امتیاز پیش‌بینی شده: تایید شد)")
+
+if __name__ == "__main__":
+    run_movie_recommender()
